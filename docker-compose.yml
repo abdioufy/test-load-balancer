@@ -1,0 +1,95 @@
+version: '3.8'
+
+services:
+  # Load Balancer avec IP Hash
+  nginx-lb-iphash:
+    image: nginx:alpine
+    container_name: nginx-lb-iphash
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx-lb-iphash.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend1
+      - backend2
+      - backend3
+    networks:
+      - loadbalancer-network
+
+  # Load Balancer avec Cookie-based sticky session
+  nginx-lb-cookie:
+    image: nginx:alpine
+    container_name: nginx-lb-cookie
+    ports:
+      - "8081:80"
+    volumes:
+      - ./nginx-lb-cookie.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend1
+      - backend2
+      - backend3
+    networks:
+      - loadbalancer-network
+
+  # Load Balancer avec Round Robin (pas de sticky session)
+  nginx-lb-roundrobin:
+    image: nginx:alpine
+    container_name: nginx-lb-roundrobin
+    ports:
+      - "8082:80"
+    volumes:
+      - ./nginx-lb-roundrobin.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend1
+      - backend2
+      - backend3
+    networks:
+      - loadbalancer-network
+
+  # Backend 1
+  backend1:
+    build: ./backend
+    container_name: backend1
+    hostname: backend1
+    environment:
+      - BACKEND_NAME=backend1
+    volumes:
+      - ./backend/index.php:/var/www/html/index.php:ro
+      - backend1-counter:/var/www/html/data
+    networks:
+      - loadbalancer-network
+
+  # Backend 2
+  backend2:
+    build: ./backend
+    container_name: backend2
+    hostname: backend2
+    environment:
+      - BACKEND_NAME=backend2
+    volumes:
+      - ./backend/index.php:/var/www/html/index.php:ro
+      - backend2-counter:/var/www/html/data
+    networks:
+      - loadbalancer-network
+
+  # Backend 3
+  backend3:
+    build: ./backend
+    container_name: backend3
+    hostname: backend3
+    environment:
+      - BACKEND_NAME=backend3
+    volumes:
+      - ./backend/index.php:/var/www/html/index.php:ro
+      - backend3-counter:/var/www/html/data
+    networks:
+      - loadbalancer-network
+
+networks:
+  loadbalancer-network:
+    driver: bridge
+
+volumes:
+  backend1-counter:
+  backend2-counter:
+  backend3-counter:
